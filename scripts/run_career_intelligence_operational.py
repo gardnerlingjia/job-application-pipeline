@@ -42,7 +42,7 @@ def main() -> int:
               'availability_limit': 'Board presence is not independently verified employer availability.'}
     try:
         with DailyRunLock(RUNTIME / 'daily.lock'):
-            if production_strategy() != 'v3.4':
+            if production_strategy() not in {'v3.4', 'v3.5'}:
                 raise ValueError('V3.4 scheduled job disabled by deployment selection')
             from src.career_intelligence.competency_qualification import (
                 load_strategy, load_candidate_evidence,
@@ -68,6 +68,24 @@ def main() -> int:
                                 '-U', database['user'], '-d', database['dbname'], '-Fc'],
                                stdout=handle, check=True, timeout=180)
             report['database_backup'] = str(backup)
+            if production_strategy() == 'v3.5':
+                from scripts.run_career_remediation import main as deliver
+                status = deliver([], production=True)
+                delivery = json.loads((RUNTIME / 'v35/latest.json').read_text())
+                report.update(delivery)
+                report['finished_at'] = datetime.now(UTC).isoformat()
+                report['manual_trial_metrics'] = {
+                    'worth_investigating': None, 'worth_applying': None,
+                    'attributable_applications': None, 'attributable_interviews': None,
+                    'false_positives': None, 'missed_opportunities': None,
+                    'daily_review_minutes': None,
+                }
+                write_report(output, report)
+                write_report(RUNTIME / 'latest.json', report)
+                print(json.dumps({k: report.get(k) for k in
+                    ('status', 'release', 'rotation_round', 'selected', 'outcomes')}), flush=True)
+                return status
+
             retrieval = run(config_path=V34_CONFIG, employers_path=V34_EMPLOYERS,
                             results_dir=RUNTIME,
                             query_offset=datetime.now(UTC).date().toordinal())

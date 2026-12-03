@@ -22,28 +22,30 @@ thresholds:
     location_conflict_is_ignore: true
 career_lanes:
   primary:
-    - autonomy_robotics
-    - autonomous_mobility
-    - robotics
-    - technical_program_leadership
-    - technical_product_leadership
-    - mobility_ecosystems
+  - technical_program_leadership
+  - technical_product_leadership
+  - technology_programs
+  - ai_data_transformation
+  - strategy_operations
   adjacent:
-    - ai_data_transformation
-    - strategy_operations
+  - autonomy_robotics
+  - autonomous_mobility
+  - robotics
+  - mobility_ecosystems
+  - mobility_ecosystem
 location_terms:
   berlin_compatible:
-    - berlin
-    - potsdam
+  - berlin
+  - potsdam
   remote_germany:
-    - remote germany
-    - remote deutschland
-    - germany remote
-    - deutschlandweit
-    - deutschland
+  - remote germany
+  - remote deutschland
+  - germany remote
+  - deutschlandweit
+  - deutschland
   conflicts:
-    - munich
-    - münchen
-    - china
-    - relocation to munich
-    - relocation to china
+  - munich
+  - "m\xFCnchen"
+  - china
+  - relocation to munich
+  - relocation to china

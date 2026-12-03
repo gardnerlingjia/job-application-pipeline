@@ -69,7 +69,10 @@ def test_source_strategy_config_loads_lingjia_tiers():
     strategies = load_source_strategy()
 
     by_source = {item.source_name: item for item in strategies}
-    assert by_source["greenhouse:moia"].tier == "A"
+    assert by_source["greenhouse:moia"].tier == "B"
+    employers = [item for item in strategies if item.source_role == "employer_origin"]
+    assert {item.strategic_priority for item in employers} == {50}
+    assert all(item.tier == "B" for item in employers)
     assert by_source["greenhouse:moia"].source_role == "employer_origin"
     assert by_source["stepstone"].tier == "C"
     assert by_source["stepstone"].source_role == "discovery"

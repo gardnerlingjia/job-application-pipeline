@@ -306,7 +306,7 @@ def qualify_vacancy(row: Mapping[str, Any], *, config: dict | None = None,
     config = config or load_strategy()
     candidate = candidate or load_candidate_evidence(config)
     description = str(row.get("description") or "")
-    sections = _sections(description)
+    sections = row.get("parsed_sections") or _sections(description)
     body = "\n".join(sections[key] for key in ("duties", "required", "unstructured"))
     clauses = [(section, clause) for section in ("duties", "required", "unstructured")
                for clause in _clauses(sections[section])]
@@ -477,7 +477,7 @@ def assess_qualified_vacancy(row: Mapping[str, Any], *, config: dict | None = No
 def opportunity_review(row: Mapping[str, Any], qualification: dict, config: dict,
                        employer_evidence: dict | None = None) -> dict:
     """Independent preview judgments; never substitutes legacy scores or operator states."""
-    sections = _sections(str(row.get("description") or ""))
+    sections = row.get("parsed_sections") or _sections(str(row.get("description") or ""))
     clauses = [c for section in ("duties", "required", "preferred", "unstructured")
                for c in _clauses(sections[section]) if _positive(c)]
     duties = _clauses(sections["duties"] or sections["unstructured"])

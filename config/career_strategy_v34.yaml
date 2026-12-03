@@ -213,7 +213,7 @@ qualification:
   out_of_scope_roles:
     early_career:
       titles: \b(?:junior|intern|internship|praktikum|werkstudent\w*|trainee)\b
-      duties: \b(?:praktikum|internship|student|studium|supervision|immatrikulation)\b
+      duties: \b(?:praktikum|internship|immatrikulation|enrolled student|eingeschriebene\w* student)\b
     technician:
       titles: \b(?:techniker\w*|technician)\b
       duties: \b(?:inbetriebnahme|parametrier\w*|commissioning|maintenance)\b

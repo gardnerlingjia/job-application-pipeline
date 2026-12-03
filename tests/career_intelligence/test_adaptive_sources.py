@@ -42,7 +42,7 @@ def _opportunity(
     company: str = "Fleet Robotics GmbH",
     score: int = 88,
     recommendation: str = "APPLY_NOW",
-    lane: str = "autonomy_robotics",
+    lane: str = "technical_program_leadership",
 ):
     return {
         "schema_version": 1,
@@ -89,7 +89,9 @@ def test_config_loading_and_company_normalization():
     rules = _rules()
 
     assert rules.lookback_days == 60
-    assert "autonomy_robotics" in rules.primary_lanes
+    assert "ai_data_transformation" in rules.primary_lanes
+    assert "autonomy_robotics" not in rules.primary_lanes
+    assert "autonomy_robotics" in rules.adjacent_lanes
     assert normalize_company_key("Fleet Robotics GmbH") == "fleet robotics"
     assert normalize_company_key("Fleet Robotics AG") == "fleet robotics"
 
@@ -228,3 +230,13 @@ def test_candidates_sort_deterministically():
         "Alpha Robotics",
         "Beta Robotics",
     ]
+
+
+def test_autonomy_domain_alone_does_not_receive_primary_lane_promotion():
+    candidates = derive_adaptive_source_candidates(
+        [_opportunity("a.json", score=91, lane="autonomy_robotics"),
+         _opportunity("b.json", score=86, lane="autonomy_robotics")],
+        [_provenance("a.json"), _provenance("b.json")],
+        strategies=[], rules=_rules(),
+    )
+    assert candidates[0]["suggested_action"] == "PROMOTE_TO_TIER_B"

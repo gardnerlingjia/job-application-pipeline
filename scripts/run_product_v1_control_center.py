@@ -51,6 +51,7 @@ from src.career_intelligence.control_center import (
     merge_career_intelligence_payload,
 )
 from src.career_intelligence.market_intelligence import load_market_intelligence, production_strategy
+from src.career_intelligence.opportunity_delivery import load_shortlist, record_action
 from src.career_intelligence.discovery_store import load_monitoring_summary
 from src.career_intelligence.operator_state import (
     load_state_payload, set_operator_state, validate_state,
@@ -315,23 +316,29 @@ def load_product_v1_payload() -> dict[str, object]:
     market_intelligence: dict[str, object]
     current_source_health = None
     with psycopg.connect(**get_database_config(), row_factory=dict_row) as conn:
-        try:
-            with conn.transaction():
-                current_source_health = load_monitoring_summary(conn)
-        except Exception:
-            # Older schemas retain their existing file-based monitoring fallback.
-            current_source_health = None
-        try:
-            market_intelligence = load_market_intelligence(conn)
-        except Exception as exc:
-            # Keep the product payload available if the V3 discovery schema is absent.
-            market_intelligence = {
-                "status": "unavailable",
-                "reason": f"{type(exc).__name__}: {exc}",
-                "summary": {"vacancy_count": 0, "relevance_screened_count": 0,
-                            "ambiguous_review_count": 0, "full_assessment_count": 0},
-                "geography": [], "employers": [], "role_families": [], "vacancies": [],
-            }
+        if production_strategy() == "v3.5":
+            # The primary V3.5 view reads persisted delivery results. Expensive legacy
+            # inventory derivation remains available through the existing market API.
+            market_intelligence = {"status": "available_via_market_endpoint",
+                                   "summary": {}, "vacancies": []}
+        else:
+            try:
+                with conn.transaction():
+                    current_source_health = load_monitoring_summary(conn)
+            except Exception:
+                # Older schemas retain their existing file-based monitoring fallback.
+                current_source_health = None
+            try:
+                market_intelligence = load_market_intelligence(conn)
+            except Exception as exc:
+                # Keep the product payload available if the V3 discovery schema is absent.
+                market_intelligence = {
+                    "status": "unavailable",
+                    "reason": f"{type(exc).__name__}: {exc}",
+                    "summary": {"vacancy_count": 0, "relevance_screened_count": 0,
+                                "ambiguous_review_count": 0, "full_assessment_count": 0},
+                    "geography": [], "employers": [], "role_families": [], "vacancies": [],
+                }
         if silver_job_ids and _base._relation_exists(conn, "silver_job_locations"):
             with conn.cursor() as cur:
                 cur.execute(
@@ -431,6 +438,11 @@ def load_product_v1_payload() -> dict[str, object]:
     enriched = _merge_demo_origin_projection(enriched)
     career_payload = load_career_intelligence_control_center(enriched)
     career_payload["market_intelligence"] = market_intelligence
+    if production_strategy() == "v3.5":
+        with psycopg.connect(**get_database_config(), options="-c default_transaction_read_only=on") as conn:
+            career_payload["shortlist"] = load_shortlist(conn)
+        career_payload["available"] = True
+        enriched["release"] = "Career Intelligence V3.5 – Competency & Leadership Intelligence"
     if current_source_health is not None:
         career_payload["source_health"] = current_source_health
     return merge_career_intelligence_payload(enriched, career_payload)
@@ -443,10 +455,14 @@ class ProductV1Handler(_base.ProductV1Handler):
 
     def do_GET(self) -> None:  # noqa: N802 - http.server API
         parsed = urlparse(self.path)
+        if parsed.path == "/api/v1/career-intelligence/shortlist" and production_strategy() == "v3.5":
+            with psycopg.connect(**get_database_config(), options="-c default_transaction_read_only=on") as conn:
+                self._send_json(load_shortlist(conn))
+            return
         if parsed.path == "/api/v1/career-intelligence/market":
             query = parse_qs(parsed.query)
             strategy = query.get("strategy", [production_strategy()])[0]
-            if strategy not in {"v3.3", "v3.4"} or set(query) - {"strategy"}:
+            if strategy not in {"v3.3", "v3.4", "v3.5"} or set(query) - {"strategy"}:
                 self._send_json({"status": "error", "message": "Unknown career strategy"},
                                 status=HTTPStatus.BAD_REQUEST)
                 return
@@ -732,6 +748,21 @@ class ProductV1Handler(_base.ProductV1Handler):
 
     def do_POST(self) -> None:  # noqa: N802 - exact reviewed action allowlist
         parsed = urlparse(self.path)
+        if parsed.path == "/api/v1/career-intelligence/shortlist/actions":
+            try:
+                host = self.headers.get("Host")
+                if (production_strategy() != "v3.5" or host not in {"127.0.0.1:8781", "localhost:8781"}
+                        or self.headers.get("Origin") != "http://" + host):
+                    raise ValueError("Only same-origin V3.5 review actions are permitted")
+                data = self._read_action_payload()
+                if not isinstance(data, dict) or set(data) != {"review_id", "action"} or type(data["review_id"]) is not int:
+                    raise ValueError("Invalid review action")
+                with psycopg.connect(**get_database_config()) as conn:
+                    record_action(conn, data["review_id"], data["action"])
+                self._send_json({"status": "saved", "scope": "v3.5_production"})
+            except (ValueError, ControlCenterActionStop) as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            return
         if parsed.path == CAREER_ADAPTIVE_SOURCE_ACTION_PATH:
             self._post_career_adaptive_source_decision()
             return

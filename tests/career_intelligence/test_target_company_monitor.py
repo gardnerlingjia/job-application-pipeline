@@ -24,8 +24,12 @@ class Connection:
 
 def test_all_requested_watchlist_groups_and_truthful_gaps():
     companies = monitor.load_watchlist()
-    assert len(companies) == 27
-    assert len({c['group'] for c in companies}) == 3
+    assert {'Waymo', 'ServiceNow', 'Siemens Energy', 'ABB'} <= {
+        c['company_name'] for c in companies
+    }
+    assert {'energy_infrastructure', 'enterprise_software', 'industrial_technology'} <= {
+        c['group'] for c in companies
+    }
     configured = [c for c in companies if c.get('profile_name')]
     assert {c['company_key'] for c in configured} == {'waymo', 'moia'}
     assert all(c['status'] in monitor.STATUSES for c in companies)

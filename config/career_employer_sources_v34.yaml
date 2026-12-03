@@ -1,4 +1,3 @@
-# Explicit V3.4 preview registry only.
 schema_version: career_intelligence.employer_sources.v1
 sources:
 - employer: MOIA
@@ -8,6 +7,7 @@ sources:
   - DE
   access_status: public_board
   active: true
+  minimum_interval_days: 7
 - employer: Waymo
   ats: greenhouse
   board_id: waymo
@@ -16,6 +16,7 @@ sources:
   - EU
   access_status: public_board
   active: true
+  minimum_interval_days: 7
 - employer: Bosch Group
   ats: smartrecruiters
   board_id: BoschGroup
@@ -25,12 +26,13 @@ sources:
   active: true
   strategy_only: v3.4
   industry_scope: industrial_technology
-  max_details: 6
+  max_details: 2
   validated_at: '2026-11-19'
   validation_url: https://api.smartrecruiters.com/v1/companies/BoschGroup/postings?country=de&limit=1
   access_evidence: https://developers.smartrecruiters.com/docs/authentication
   operational_note: Public GET only; capped regional snapshot; no removal confirmation.
   query: Projektleiter
+  minimum_interval_days: 1
 - employer: ServiceNow
   ats: smartrecruiters
   board_id: ServiceNow
@@ -40,11 +42,12 @@ sources:
   active: true
   strategy_only: v3.4
   industry_scope: enterprise_software
-  max_details: 6
+  max_details: 2
   validated_at: '2026-11-19'
   validation_url: https://api.smartrecruiters.com/v1/companies/ServiceNow/postings?country=de&limit=1
   access_evidence: https://developers.smartrecruiters.com/docs/authentication
   operational_note: Public GET only; capped regional snapshot; no removal confirmation.
+  minimum_interval_days: 1
 targets:
 - employer: MOTOR Ai
   ats: unknown

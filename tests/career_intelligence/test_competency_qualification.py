@@ -140,7 +140,7 @@ def test_query_attention_is_request_allocation_and_rotation_is_bounded():
     assert counts == {"A": 20, "B": 14, "C": 6}
     assert len(plan) == 40
     assert {row[0] for row in build_query_plan(config, maximum=8)} == set(counts)
-    rotated = build_query_plan(config, offset=6)
+    rotated = [row for round_number in range(4) for row in build_query_plan(config, offset=round_number)]
     assert any("China" in query for _, query, _ in rotated)
     bank = " ".join(query for terms in config["profiles"].values() for query in terms)
     assert "International Technical Program Manager" in bank

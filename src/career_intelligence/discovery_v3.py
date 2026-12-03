@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import UTC, datetime
+from dataclasses import replace
 import json
 import re
 from pathlib import Path
@@ -40,7 +41,7 @@ def build_query_plan(config: dict, *, offset: int = 0,
         quotas = {key: value // 5 for key, value in attention.items()}
         if any(not terms for terms in profiles.values()) or sum(quotas.values()) != 20:
             raise ValueError("Industry attention must map to twenty nonempty request slots")
-        profiles = {key: [terms[(offset + i) % len(terms)] for i in range(quotas[key])]
+        profiles = {key: [terms[((offset * quotas[key] if config.get("rotation_mode") == "bounded_round_robin" else offset) + i) % len(terms)] for i in range(quotas[key])]
                     for key, terms in profiles.items()}
         ordered = [(key, terms[i]) for i in range(max(quotas.values()))
                    for key, terms in profiles.items() if i < len(terms)]
@@ -135,10 +136,16 @@ def run(*, config_path: Path = CONFIG, employers_path: Path = EMPLOYERS,
             if (len(query_rows) * limits.max_pages + employer_call_budget * limits.max_pages
                     + detail_budget > int(budget_cfg["max_requests_per_run"])):
                 raise ValueError("Configured BA query/page plan exceeds request budget")
-            for profile, query, location in query_rows:
+            for query_index, (profile, query, location) in enumerate(query_rows):
                 try:
+                    query_limits = limits
+                    if config.get("selective_pagination") and location == "Berlin":
+                        reserved = ((len(query_rows) - query_index - 1) * limits.max_pages
+                                    + employer_call_budget * limits.max_pages + detail_budget)
+                        available = session.maximum - session.calls - reserved
+                        query_limits = replace(limits, max_pages=max(1, min(4, available)))
                     result = fetch_ba(query=query, location=location, api_key=api_key,
-                                      limits=limits, session=session)
+                                      limits=query_limits, session=session)
                     error_list = result.get("retrieval_errors", [])
                     status = "partial" if error_list else "succeeded"
                     parse_failures = 0
@@ -166,6 +173,9 @@ def run(*, config_path: Path = CONFIG, employers_path: Path = EMPLOYERS,
                     snapshot_complete=False, status=status)
                 reports.append({**telemetry, **persisted, "status": status,
                                 "profile": profile, "records": len(result["records"]),
+                                "total_found": result.get("total_found"),
+                                "coverage_truncated": result.get("total_found") is not None and
+                                    len(result["records"]) < result["total_found"],
                                 **discovery_candidate_summary(result["records"], config),
                                 "source": "bundesagentur_fuer_arbeit"})
         else:
@@ -179,6 +189,17 @@ def run(*, config_path: Path = CONFIG, employers_path: Path = EMPLOYERS,
                 reports.append({"source": source.get("employer"), "status": "blocked",
                                 "error": "public access is not verified"})
                 continue
+            interval = int(source.get("minimum_interval_days", 0))
+            if interval:
+                recent = conn.execute("""SELECT 1 FROM career_discovery_sources
+                    WHERE source_key=%s AND last_success_at > now() - (%s * interval '1 day')""",
+                    (f"{source['ats']}:{source['board_id']}", interval)).fetchone()
+                if recent:
+                    reports.append({"source": f"{source['ats']}:{source['board_id']}",
+                                    "status": "scheduled_skip", "minimum_interval_days": interval,
+                                    "records": 0, "pages_requested": 0,
+                                    "reason": "Existing successful observation remains within monitoring cadence."})
+                    continue
             provider, board = source["ats"], source["board_id"]
             fn = {"greenhouse": fetch_greenhouse, "lever": fetch_lever,
                   "ashby": fetch_ashby, "smartrecruiters": fetch_smartrecruiters}.get(provider)

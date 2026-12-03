@@ -13,7 +13,7 @@ def test_truth_ribbon_is_presentational_only() -> None:
     assert "No submit / send" in text
     assert "fetch(" not in text
     assert "/api/" not in text
-    assert "DemoTruthRibbon" in main
+    assert "DemoTruthRibbon" not in main  # Accepted V3.5 UI has its own release identity.
 
 
 def test_truth_ribbon_degrades_on_narrow_surfaces() -> None:

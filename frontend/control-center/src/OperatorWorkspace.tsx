@@ -1,3 +1,4 @@
+import DailyShortlist, { type Shortlist } from "./DailyShortlist";
 import { useEffect, useMemo, useState } from "react";
 import ApplicationSourceUpload from "./ApplicationSourceUpload";
 import JobReviewLabelControls, {
@@ -134,6 +135,7 @@ type CompetencyQualification = {
 };
 
 type CareerIntelligencePayload = {
+  shortlist?: Shortlist;
   market_intelligence?: {
     status: string;
     strategy_version?: string;
@@ -368,6 +370,8 @@ type ProductPayload = {
     available: boolean;
   };
   career_intelligence?: CareerIntelligencePayload;
+  release?: string;
+  preview?: {isolated: boolean};
 };
 
 type View = "overview" | "jobs" | "career" | "top5" | "application" | "applications" | "sources" | "approvals" | "operations";
@@ -914,16 +918,24 @@ function CareerIntelligence({
     </div>;
   }
 
+  if (career.shortlist) return <div className="ow-stack ow-career-intelligence">
+    <header className="ow-page-header"><div><h1>Daily career opportunities</h1>
+    <p>Evidence-backed suggestions for your review. You decide the next step.</p></div></header>
+    <DailyShortlist data={career.shortlist} refresh={refresh} />
+  </div>;
+
   return <div className="ow-stack ow-career-intelligence">
     <header className="ow-page-header">
-      <div><span>Career Intelligence</span><h1>Opportunity radar</h1><p>Additional decision lens from local Career Intelligence outputs. Product V1 ranking is unchanged.</p></div>
+      <div><span>Career Intelligence</span><h1>Daily career opportunities</h1><p>Additional decision lens from local Career Intelligence outputs. Product V1 ranking is unchanged.</p></div>
       <strong className="ow-big-count">{filtered.length}/{records.length}</strong>
     </header>
 
+    {career.shortlist && <DailyShortlist data={career.shortlist} refresh={refresh} />}
     <section className="ow-card">
-      <h2>Latest retrieval</h2>
+      <h2>Historical controlled-profile retrieval</h2>
+      <p>This retained snapshot predates V3.4 scheduled discovery. Employer monitoring does not imply strategic priority. Use Discovery source health and Market intelligence for current coverage.</p>
       <p>{career.retrieval?.completed_at ? `Completed ${displayDate(career.retrieval.completed_at)}` : "Run the V3 daily workflow to establish a retrieval baseline."}</p>
-      <div className="ow-metrics">{Object.entries(career.retrieval?.metrics || {}).map(([name, value]) => <Metric key={name} labelText={label(name)} value={value} helper="latest run" />)}</div>
+      <div className="ow-metrics">{Object.entries(career.retrieval?.metrics || {}).map(([name, value]) => <Metric key={name} labelText={label(name)} value={value} helper="retained profile run" />)}</div>
       {([
         ["New relevant jobs", career.retrieval?.new_relevant],
         ["New ambiguous jobs · review title", career.retrieval?.new_ambiguous],
@@ -932,9 +944,9 @@ function CareerIntelligence({
         <h3>{heading}</h3>
         {rows?.length ? <ul>{rows.map(row => <li key={row.identity}><b>{row.title}</b> · {row.company} · {row.role_gate.reason} · {row.employer_origin ? "Employer origin" : "Discovery signal"}{row.source_url && /^https?:\/\//i.test(row.source_url) && <> · <a href={row.source_url} target="_blank" rel="noreferrer">View source</a></>}</li>)}</ul> : <p>No new items in this run.</p>}
       </section>)}
-      <h3>New target-company signals</h3>
-      <p>{career.retrieval?.target_company_signals?.map(c => c.company_name).join(", ") || "No new target-company vacancies in this run."}</p>
-      <details><summary>Target-company coverage</summary><ul>{career.retrieval?.target_companies?.map(c => <li key={c.company_name}><b>{c.company_name}</b> · {label(c.status)} · {c.reason}</li>)}</ul></details>
+      <h3>Employer signals in this historical run</h3>
+      <p>{career.retrieval?.target_company_signals?.map(c => c.company_name).join(", ") || "No employer signals recorded in this historical run."}</p>
+      <details><summary>Historical monitored-employer coverage</summary><ul>{career.retrieval?.target_companies?.map(c => <li key={c.company_name}><b>{c.company_name}</b> · {label(c.status)} · {c.reason}</li>)}</ul></details>
     </section>
 
     {career.source_health?.sources?.length ? <section className="ow-card">
@@ -1273,7 +1285,7 @@ const navItems: Array<{ id: View; label: string; glyph: string }> = [
 export default function OperatorWorkspace() {
   const [payload, setPayload] = useState<ProductPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<View>("overview");
+  const [view, setView] = useState<View>("career");
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -1316,11 +1328,11 @@ export default function OperatorWorkspace() {
   return <div className="ow-shell">
     <aside className="ow-sidebar">
       <div className="ow-brand"><div>DO</div><span><b>Deep Ocean</b><small>Intelligence</small></span></div>
-      <nav aria-label="Primary navigation">{navItems.map((item, index) => <div key={item.id} className={index === 5 ? "ow-nav-break" : undefined}><button type="button" className={view === item.id ? "active" : ""} onClick={() => setView(item.id)}><i>{item.glyph}</i><span>{item.label}</span>{navBadges[item.id] != null && <b>{navBadges[item.id]}</b>}</button></div>)}</nav>
+      <nav aria-label="Primary navigation">{navItems.filter(item => !payload.preview?.isolated || item.id === "career").map((item, index) => <div key={item.id} className={index === 5 ? "ow-nav-break" : undefined}><button type="button" className={view === item.id ? "active" : ""} onClick={() => setView(item.id)}><i>{item.glyph}</i><span>{item.label}</span>{navBadges[item.id] != null && <b>{navBadges[item.id]}</b>}</button></div>)}</nav>
       <footer><span><i /> DB truth</span><small>Product V1 · review-first</small></footer>
     </aside>
     <div className="ow-content-shell">
-      <header className="ow-topline"><div><b>{navItems.find((item) => item.id === view)?.label}</b><span>DEMO-001 · Personio pilot</span></div><button type="button" disabled={refreshing} onClick={() => void refresh()}>{refreshing ? "Refreshing…" : "↻ Refresh"}</button></header>
+      <header className="ow-topline"><div><b>{navItems.find((item) => item.id === view)?.label}</b><span>{payload.release || (payload.preview?.isolated ? "Isolated remediation preview" : "DEMO-001 · Personio pilot")}</span></div><button type="button" disabled={refreshing} onClick={() => void refresh()}>{refreshing ? "Refreshing…" : "↻ Refresh"}</button></header>
       <main className="ow-main">{view === "overview" && <Overview payload={payload} onNavigate={setView} />}{view === "jobs" && <Jobs payload={payload} refresh={refresh} />}{view === "career" && <CareerIntelligence payload={payload} refresh={refresh} />}{view === "top5" && <TopFive payload={payload} refresh={refresh} />}{view === "application" && <Application payload={payload} refresh={refresh} />}{view === "applications" && <Applications payload={payload} onPrepare={() => setView("application")} />}{view === "sources" && <Sources payload={payload} refresh={refresh} />}{view === "approvals" && <Approvals payload={payload} />}{view === "operations" && <Operations payload={payload} />}</main>
     </div>
   </div>;

@@ -5,12 +5,12 @@ ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend" / "control-center" / "src"
 
 
-def test_operator_hardening_is_mounted_and_navigation_safe() -> None:
+def test_legacy_hardening_is_retained_but_not_mounted_in_v35() -> None:
     main = (FRONTEND / "main.tsx").read_text(encoding="utf-8")
     guard = (FRONTEND / "DemoOperatorHardening.tsx").read_text(encoding="utf-8")
 
-    assert 'import DemoOperatorHardening from "./DemoOperatorHardening";' in main
-    assert "<DemoOperatorHardening />" in main
+    assert 'import App from "./OperatorWorkspace"' in main
+    assert "<DemoOperatorHardening />" not in main
     assert 'document.addEventListener("click", onNavigationClick, true);' in guard
     assert 'document.addEventListener("keydown", onKeyDown);' in guard
     assert 'event.key !== "Escape"' in guard

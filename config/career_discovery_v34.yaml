@@ -22,50 +22,80 @@ geographic_scopes:
   - SE
 profiles:
   A:
-  - Technical Program Manager
-  - Engineering Program Manager
-  - Engineering Transformation Manager
-  - Digital Delivery Manager
-  - Technology Transformation Manager
-  - Technical Product Delivery Manager
-  - International Technology Program Manager
-  - China Europe Program Lead
-  - Global Product Delivery Manager
-  - International Business Operations Manager
-  - Technology Partnership Manager
-  - Market Entry and Expansion Manager
-  - International Supplier Program Manager
-  - Global Transformation Manager
+  - Projektleitung Produktentwicklung
+  - Product Development Manager
+  - Prozessverbesserung
+  - Continuous Improvement
   - Technisches Programmmanagement
-  - Internationale Programmleitung
-  - Deutsch Chinesisches Projektmanagement
-  - Global Engineering Program Manager
+  - Technical Program Manager
+  - Software Produktmanagement
+  - Software Product Manager
+  - Internationales Projektmanagement
+  - China Europe Program Manager
+  - Anforderungsmanagement
+  - Requirements Management
+  - Qualitätsmanagement Transformation
+  - Industrial Transformation
+  - Technologiepartnerschaften
+  - Technology Partnerships
+  - Learning Program Manager
+  - Programmleitung Energie
+  - Infrastructure Project Manager
+  - Produktmanagement Automatisierung
   - International Technical Program Manager
+  - Global Engineering Program Manager
+  - Internationale Programmleitung
+  - Program Lead
+  - Programme Director
+  - Technical Delivery Lead
+  - Engineering Program Lead
+  - Business Transformation Lead
+  - Head of Project Management
+  - Programmleitung
+  - Programmdirektor
+  - Leitung Technisches Projektmanagement
+  - Leitung Geschäftstransformation
+  - Leitung Projektmanagement
+  - Technical Product Lead
+  - Technische Produktleitung
+  - Innovation Lead
+  - Innovationsleitung
+  - Head of Product Management
+  - Leitung Produktmanagement
   B:
-  - AI Implementation Manager
-  - Intelligent Automation Manager
-  - AI Process Transformation Manager
-  - AI Enablement Manager
-  - AI Solution Delivery Manager
-  - Digital Process Transformation Manager
-  - AI Integration Program Manager
-  - KI Implementierungsmanager
-  - Prozessautomatisierung Projektleiter
-  - KI Transformation Manager
-  - International Technology Partnerships
-  - China Business Operations technology
+  - KI Einführung
+  - AI Adoption
+  - Generative AI
+  - KI Anwendungen
+  - AI Enablement
+  - Prozessautomatisierung
+  - Intelligent Automation
+  - Digital Transformation
+  - Digitalisierung Projektleitung
+  - AI Implementation
+  - Automation Product Owner
+  - Digitales Produktmanagement
+  - Enterprise AI
+  - Product Owner Plattform
+  - Digital Transformation Lead
+  - Leitung Digitale Transformation
+  - AI Transformation Lead
+  - Leitung KI-Transformation
+  - Intelligent Automation Lead
+  - Leitung Intelligente Automatisierung
   C:
-  - AI Workflow Designer
-  - Decision Intelligence Manager
+  - Agentic Workflows
   - AI Product Manager
-  - Agentic Workflow Specialist
-  - AI Application Product Owner
-  - KI Workflow Designer
-  - Produktmanager KI Anwendungen
+  - Decision Intelligence
+  - KI Workflow
+  - AI Solution Design
+  - Automation Strategy
 role_attention_percent:
   A: 50
   B: 35
   C: 15
-revision: 2026-11-24-role-calibration
+revision: 2026-12-02-final-leadership-rotation
 excluded_internal_employers:
 - CARIAD
+selective_pagination: true
+rotation_mode: bounded_round_robin

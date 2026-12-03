@@ -64,7 +64,9 @@ def test_control_center_renders_without_global_fetch_monkeypatch() -> None:
     assert 'import "./compact-control-center.css";' in main
     assert "<RuntimeErrorBoundary>" in main
     assert "<App />" in main
-    assert "<EvidencePreviewPanel />" in main
+    assert 'import App from "./OperatorWorkspace"' in main
+    workspace = MAIN.with_name("OperatorWorkspace.tsx").read_text(encoding="utf-8")
+    assert "<DailyShortlist" in workspace
 
     assert "Control Center render failed" in boundary
     assert "frontend runtime" in boundary

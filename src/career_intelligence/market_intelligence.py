@@ -22,7 +22,7 @@ GEOGRAPHIES = ("Germany", "Berlin", "Other Europe", "US", "Other international",
 def production_strategy() -> str:
     """Deployment selection; omission retains the V3.3 rollback default."""
     strategy = os.environ.get("CAREER_INTELLIGENCE_STRATEGY", "v3.3")
-    if strategy not in {"v3.3", "v3.4"}:
+    if strategy not in {"v3.3", "v3.4", "v3.5"}:
         raise ValueError("Unknown production career strategy")
     return strategy
 
@@ -91,10 +91,10 @@ def build_market_intelligence(
 ) -> dict[str, Any]:
     """Build summaries and gate explanations from actual, non-removed vacancies."""
     role_gate = gate or RoleRelevanceGate()
-    if strategy_version not in {"v3.3", "v3.4"}:
+    if strategy_version not in {"v3.3", "v3.4", "v3.5"}:
         raise ValueError("Unknown career strategy")
     strategy = candidate = None
-    if strategy_version == "v3.4":
+    if strategy_version in {"v3.4", "v3.5"}:
         from src.career_intelligence.competency_qualification import (
             load_candidate_evidence, load_strategy,
         )
@@ -286,13 +286,13 @@ def load_inventory_rows(conn: Any) -> list[dict[str, Any]]:
             SELECT v.id AS vacancy_id, v.company_name, v.title, v.location_text,
                    v.locations, v.publication_at, v.source_updated_at,
                    v.first_seen_at, v.last_seen_at,
-                   latest.source_key, latest.source_job_id, latest.raw_payload,
+                   latest.source_key, latest.source_job_id, latest.raw_payload, latest.query_text,
                    latest.id AS source_observation_id,
                    COALESCE(latest.source_url, v.canonical_url) AS source_url,
                    v.vacancy_type, v.lifecycle_status
             FROM career_discovery_vacancies v
             LEFT JOIN LATERAL (
-                SELECT o.source_key, o.source_job_id, o.source_url, o.raw_payload, o.id
+                SELECT o.source_key, o.source_job_id, o.source_url, o.raw_payload, o.id, o.query_text
                 FROM career_discovery_observations o
                 WHERE o.vacancy_id = v.id
                 ORDER BY o.observed_at DESC, o.id DESC
